@@ -5,6 +5,7 @@ import { adminTable } from "$lib/server/schema"; // Path changed to alias
 import { and, eq, or } from "drizzle-orm";
 
 import bcrypt from "bcryptjs"; // Static import for bcryptjs
+import { createAdminSession, revokeAdminSession } from '$lib/server/admin-session';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
     try {
@@ -60,8 +61,10 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
             );
         }
 
-        // 2. Set Session Cookie using admin_id
-        cookies.set("admin", adminData.admin_id, {
+        // Rotate an existing session; only the token hash is stored in Postgres.
+        await revokeAdminSession(cookies.get('admin'));
+        const token = await createAdminSession(adminData.admin_id);
+        cookies.set("admin", token, {
             path: "/",
             httpOnly: true,
             sameSite: "lax",

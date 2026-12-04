@@ -4,6 +4,7 @@
     import { fade, fly, slide } from "svelte/transition";
     import { quintOut } from "svelte/easing";
     import { postPath } from "$lib/post-url";
+    import { STORYTELLERS_FEATURE_PATH } from '$lib/campaign';
     const url = $derived(page.url.pathname);
 
     let {
@@ -106,7 +107,7 @@
 </script>
 
 <header
-    class="{positionClass} z-[999] flex h-[100px] w-full items-center justify-between gap-[1rem] {bgClass} px-[var(--side-p)] {textClass}"
+    class="{positionClass} z-[999] flex h-[100px] w-full items-center justify-between gap-[1rem] {bgClass} px-[var(--side-p)] lg:px-8 xl:px-[var(--side-p)] {textClass}"
 >
     <div class="left part w-full">
         <button
@@ -132,7 +133,7 @@
         </button>
     </div>
     <div class="middle part flex w-full items-center justify-center gap-5">
-        <ul class="lg:flex items-center gap-5 text-[13px] {navFontClass} tracking-wide hidden">
+        <ul class="lg:flex items-center gap-3 xl:gap-4 text-[13px] {navFontClass} tracking-wide hidden">
             <li>
                 <a
                     href="/"
@@ -222,6 +223,7 @@
                     </li>
                 {/if}
             {/each}
+            <li><a href={STORYTELLERS_FEATURE_PATH} class="whitespace-nowrap border-b border-accent pb-1 font-semibold text-accent" aria-current={url === STORYTELLERS_FEATURE_PATH ? 'page' : undefined} aria-label="Equip The Story Tellers campaign">Equip Creators</a></li>
         </ul>
     </div>
     <div class="right part flex w-full items-center justify-end gap-4">
@@ -589,6 +591,12 @@
                         {/if}
                     {/each}
                 </ul>
+
+                <div class="mx-5 mt-6 border-y border-white/20 py-5">
+                    <p class="mb-2 text-xs font-bold uppercase tracking-widest text-accent">Community power</p>
+                    <a href={STORYTELLERS_FEATURE_PATH} onclick={toggleMobileMenu} class="block py-2 font-clash-grotesk text-xl font-semibold text-white" aria-current={url === STORYTELLERS_FEATURE_PATH ? 'page' : undefined}>Equip The Story Tellers</a>
+                    <p class="text-sm leading-relaxed text-white/60">Back the next generation of Nigerian creators.</p>
+                </div>
 
                 <!-- Connect Card -->
                 <div

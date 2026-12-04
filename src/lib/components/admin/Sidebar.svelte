@@ -113,6 +113,7 @@
             </li>
 
             {#if isSuperAdmin}
+            <li><a href="/admin/campaigns" class="flex items-center justify-center lg:justify-start gap-2 px-3 py-3 text-sm rounded-lg transition-all {$page.url.pathname.startsWith('/admin/campaigns') ? 'bg-accent text-white' : 'text-gray-700 hover:bg-gray-100'}">Campaigns &amp; donations</a></li>
             <!-- MOVIES TAB -->
             <li>
                 <a

@@ -6,13 +6,17 @@
 	"scripts": {
 		"dev": "vite dev --host",
 		"build": "vite build",
+		"build:windows": "node --import ./scripts/windows-vercel-build.mjs ./node_modules/vite/bin/vite.js build",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
-		"db:push": "drizzle-kit push"
+		"db:push": "drizzle-kit push",
+		"db:campaigns": "node scripts/crowdfunding-db.mjs --apply",
+		"test:campaigns": "node --import tsx --test scripts/crowdfunding.test.ts scripts/crowdfunding-endpoints.test.ts",
+		"test:campaigns:db": "node --import tsx --test scripts/crowdfunding-db.test.ts"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^1.2.5",

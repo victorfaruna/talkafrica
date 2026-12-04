@@ -101,6 +101,7 @@ jspm_packages/
 # Temporary folders
 tmp/
 temp/
+/scratch/campaign-qa/
 
 # SvelteKit specific
 .svelte-kit/

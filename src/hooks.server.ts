@@ -1,6 +1,4 @@
-import { db } from '$lib/server/db';
-import { adminTable } from '$lib/server/schema';
-import { eq } from 'drizzle-orm';
+import { readAdminSession } from '$lib/server/admin-session';
 import type { Handle } from '@sveltejs/kit';
 import { cachePublicResponse } from '$lib/server/public-cache';
 import { changesPublicContent } from '$lib/server/public-data-cache';
@@ -16,26 +14,7 @@ export const handle: Handle = async ({ event, resolve }) => {
     const adminId = needsAdmin ? event.cookies.get('admin') : undefined;
     if (adminId) {
         try {
-            const admin = await db
-                .select({
-                    id: adminTable.id, admin_id: adminTable.admin_id,
-                    email: adminTable.email, username: adminTable.username,
-                    name: adminTable.name, role: adminTable.role,
-                })
-                .from(adminTable)
-                .where(eq(adminTable.admin_id, adminId))
-                .limit(1);
-
-            if (admin.length > 0) {
-                event.locals.session = {
-                    id: admin[0].id,
-                    admin_id: admin[0].admin_id,
-                    email: admin[0].email,
-                    username: admin[0].username,
-                    name: admin[0].name,
-                    role: admin[0].role === 'super_admin' ? 'super_admin' : 'admin'
-                };
-            }
+            event.locals.session = await readAdminSession(adminId);
         } catch (error) {
             console.error('Failed to fetch admin in hook:', error);
         }

@@ -17,6 +17,7 @@ export const load: LayoutServerLoad = async ({ locals, url }) => {
 
     const role = data?.role === "super_admin" ? "super_admin" : "admin";
     const restrictedPaths = [
+        "/admin/campaigns",
         "/admin/movies",
         "/admin/impact",
         "/admin/employee-of-the-month",

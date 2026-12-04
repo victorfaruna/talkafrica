@@ -1,9 +1,11 @@
 import { json } from "@sveltejs/kit";
 import type { RequestHandler } from "./$types";
+import { revokeAdminSession } from '$lib/server/admin-session';
 
 export const POST: RequestHandler = async ({ cookies }) => {
     try {
         // Clear admin auth cookie set during login
+        await revokeAdminSession(cookies.get('admin'));
         cookies.set("admin", "", {
             path: "/",
             httpOnly: true,

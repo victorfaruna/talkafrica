@@ -12,6 +12,7 @@ const publicRoutes = new Set([
     '/videos',
     '/about',
     '/emergence',
+    '/equip-the-story-tellers',
     '/api/search',
     '/api/our-impact',
     '/sitemap.xml',

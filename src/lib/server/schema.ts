@@ -11,7 +11,42 @@ import {
     date,
     real,
     uniqueIndex,
+    bigint,
 } from "drizzle-orm/pg-core";
+
+// Monetary values are integer kobo. Constraints/RLS/public projections live in
+// supabase/migrations/20261204_crowdfunding.sql (apply with db:campaigns).
+export const campaignsTable = pgTable('campaigns', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull().unique(), title: text('title').notNull(),
+    description: text('description').notNull(),
+    goal_amount: bigint('goal_amount', { mode: 'number' }),
+    status: text('status').notNull().default('paused'), cover_image: text('cover_image'),
+    supporter_threshold: bigint('supporter_threshold', { mode: 'number' }).notNull().default(0),
+    champion_threshold: bigint('champion_threshold', { mode: 'number' }).notNull().default(1000000),
+    patron_threshold: bigint('patron_threshold', { mode: 'number' }).notNull().default(5000000),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});
+export const donationsTable = pgTable('donations', {
+    id: uuid('id').primaryKey().defaultRandom(),
+    campaign_id: uuid('campaign_id').notNull().references(() => campaignsTable.id),
+    reference: text('reference').notNull().unique(),
+    amount: bigint('amount', { mode: 'number' }).notNull(), currency: text('currency').notNull().default('NGN'),
+    donor_name: text('donor_name'), donor_email: text('donor_email'),
+    is_anonymous: boolean('is_anonymous').notNull().default(false),
+    hide_amount: boolean('hide_amount').notNull().default(false),
+    is_hidden: boolean('is_hidden').notNull().default(false),
+    status: text('status').notNull().default('pending'), channel: text('channel'),
+    source: text('source').notNull().default('paystack'),
+    paid_at: timestamp('paid_at', { withTimezone: true }), note: text('note'), recorded_by: uuid('recorded_by'),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});
+export const donationSettingsTable = pgTable('donation_settings', {
+    id: integer('id').primaryKey().default(1),
+    account_number: text('account_number').notNull().default(''),
+    account_name: text('account_name').notNull().default(''), bank: text('bank').notNull().default('OPay'),
+    contact_email: text('contact_email').notNull().default(''), whatsapp: text('whatsapp').notNull().default('')
+});
 
 export const adminTable = pgTable("admin", {
     id: serial("id").primaryKey(),
@@ -26,6 +61,13 @@ export const adminTable = pgTable("admin", {
     role: varchar({ length: 32 }).notNull().default("admin"),
     created_at: timestamp().notNull().defaultNow(),
     updated_at: timestamp().notNull().defaultNow(),
+});
+
+export const adminSessionsTable = pgTable('admin_sessions', {
+    token_hash: text('token_hash').primaryKey(),
+    admin_id: uuid('admin_id').notNull().references(() => adminTable.admin_id, { onDelete: 'cascade' }),
+    expires_at: timestamp('expires_at', { withTimezone: true }).notNull(),
+    created_at: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
 export const usersTable = pgTable("users", {

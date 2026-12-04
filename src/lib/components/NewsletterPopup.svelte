@@ -24,6 +24,8 @@
     let bodyLocked = false;
     let galleryItems: { image_url?: string; image?: string; caption?: string; tag?: string }[] = [];
     const STORAGE_KEY = "newsletter_popup_dismissed";
+    const isCampaignRoute = (path: string) => path === '/donate' || path === '/equip-the-story-tellers' || path.startsWith('/donate/') || path.startsWith('/campaigns/');
+    $: if (isCampaignRoute($page.url.pathname)) { dialog?.close(); unlockBody(); }
     const impactCards = [
         { icon: Earth, stat: "500K", text: "People reached" },
         { icon: UsersRound, stat: "5", text: "Countries connected" },
@@ -45,7 +47,7 @@
     }
 
     onMount(() => {
-        if ($page.url.pathname.startsWith("/admin")) return;
+        if ($page.url.pathname.startsWith("/admin") || isCampaignRoute($page.url.pathname)) return;
         const localPreview = dev && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
         try {
             const dismissed = Number(localStorage.getItem(STORAGE_KEY));
@@ -54,7 +56,7 @@
         let disposed = false;
         const controller = new AbortController();
         const timer = window.setTimeout(async () => {
-            if ($page.url.pathname.startsWith("/admin")) return;
+            if ($page.url.pathname.startsWith("/admin") || isCampaignRoute($page.url.pathname)) return;
             await tick();
             if (disposed || !dialog) return;
             previousOverflow = document.body.style.overflow;

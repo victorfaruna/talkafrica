@@ -1,4 +1,5 @@
 <script>
+    import { STORYTELLERS_FEATURE_PATH } from '$lib/campaign';
     import { getCategoryHierarchy } from "$lib/categories";
 
     const { main_categories, subcategories } = getCategoryHierarchy();
@@ -172,6 +173,12 @@
                 </div>
             {/each}
         </div>
+
+        <nav aria-label="TalkAfrika community initiatives" class="mb-8 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-tertiary/20 pt-6">
+            <span class="text-xs font-bold uppercase tracking-widest text-primary/50">Our community</span>
+            <a href="/emergence" class="py-2 text-sm font-semibold text-primary/80 hover:text-accent">Emergence</a>
+            <a href={STORYTELLERS_FEATURE_PATH} class="py-2 text-sm font-semibold text-accent hover:text-yellow-300">Equip The Story Tellers</a>
+        </nav>
 
         <!-- Newsletter Subscription - Simplified on Mobile -->
         <div class="mb-8 border-t border-tertiary/20 pt-6 md:pt-8">
