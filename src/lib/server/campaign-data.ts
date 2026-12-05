@@ -15,33 +15,31 @@ export async function getPublicCampaign(
   slug: string,
 ): Promise<PublicCampaign | null> {
   const rows = await db.execute(
-    sql`select * from public.campaign_progress where slug = ${slug} limit 1`,
+    sql`select id, slug, title, description, status, cover_image from public.campaign_public_info where slug = ${slug} limit 1`,
   );
   if (!rows[0]) return null;
   const raw = rows[0];
-  const campaign = {
-    ...raw,
-    goal_amount: raw.goal_amount == null ? null : Number(raw.goal_amount),
-    raised: Number(raw.raised),
-    donor_count: Number(raw.donor_count),
-    donation_count: Number(raw.donation_count),
-    supporter_threshold: Number(raw.supporter_threshold),
-    champion_threshold: Number(raw.champion_threshold),
-    patron_threshold: Number(raw.patron_threshold),
-  } as Campaign;
+  const campaign: Campaign = {
+    id: String(raw.id),
+    slug: String(raw.slug),
+    title: String(raw.title),
+    description: String(raw.description),
+    status: raw.status as Campaign["status"],
+    cover_image: raw.cover_image == null ? null : String(raw.cover_image),
+  };
   const [top, recent, settings] = await Promise.all([
     db.execute(
-      sql`select * from public.campaign_top_supporters where campaign_id = ${campaign.id} order by rank limit 5`,
+      sql`select rank, name, tier, founding, medal from public.campaign_top_supporters where campaign_id = ${campaign.id} order by rank limit 5`,
     ),
     db.execute(
-      sql`select * from public.campaign_recent_supporters where campaign_id = ${campaign.id} order by paid_at desc, id desc limit 10`,
+      sql`select id, name, tier, founding, medal, paid_at, just_donated from public.campaign_recent_supporters where campaign_id = ${campaign.id} order by paid_at desc, id desc limit 10`,
     ),
     db.execute(sql`select * from public.campaign_transfer_settings`),
   ]);
   const recognition = (row: Record<string, unknown>) =>
     ({
       ...row,
-      amount: row.amount == null ? null : Number(row.amount),
+      amount: null,
     }) as unknown as Recognition;
   return {
     campaign,

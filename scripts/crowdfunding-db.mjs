@@ -22,6 +22,11 @@ try {
                 await tx.unsafe(await readFile(new URL('../supabase/migrations/20261204_secure_admin_sessions.sql', import.meta.url), 'utf8'));
                 await tx`insert into public.talkafrica_migrations (name) values ('20261204_secure_admin_sessions')`;
             }
+            const privacy = await tx`select name from public.talkafrica_migrations where name = '20261205_private_campaign_amounts'`;
+            if (!privacy.length) {
+                await tx.unsafe(await readFile(new URL('../supabase/migrations/20261205_private_campaign_amounts.sql', import.meta.url), 'utf8'));
+                await tx`insert into public.talkafrica_migrations (name) values ('20261205_private_campaign_amounts')`;
+            }
         });
         console.log('Crowdfunding migration applied (or already current).');
     }

@@ -4,7 +4,7 @@ Implemented routes:
 
 - `/equip-the-story-tellers`: shareable homepage feature link, following Emergence's behavior of opening the homepage directly at its section. Includes campaign-specific social metadata; donation actions open the secure campaign form.
 
-- `/donate` and `/campaigns/equip-the-story-tellers`: campaign, Paystack checkout, OPay transfer details, progress, badges, top 5 and latest 10 gifts.
+- `/donate` and `/campaigns/equip-the-story-tellers`: campaign, Paystack checkout, OPay transfer details, badges, top 5 and latest 10 supporters. Received amounts, financial targets and progress totals are private.
 - `/api/donate`: server initialization, minimum ₦100, five attempts per IP per minute in the shared database.
 - `/api/paystack/webhook`: raw-body HMAC SHA512 validation, amount/currency/reference checks, atomic idempotent settlement.
 - `/donate/thank-you`: server-side Paystack verification; never settles donations. An HttpOnly checkout cookie limits access to the originating browser. Sharing uses the campaign URL, never the payment reference.
@@ -24,13 +24,13 @@ The schema migration was applied to the connected database during implementation
 
 ## Privacy and recognition rules
 
-All money is integer kobo in Postgres. Base tables have RLS enabled and no anon/authenticated read or write grants. Public views project only campaign data, aggregates, public transfer settings, and filtered recognition. The private rollup is not granted to public roles. No donor email, note, reference, raw donor name for anonymous gifts, or identity grouping key appears in public API responses.
+All money is integer kobo in Postgres. Base tables have RLS enabled and no anon/authenticated read or write grants. Public views project only campaign metadata, public transfer settings, and filtered recognition. Donation amounts, goals, totals, counts and badge thresholds are absent from public campaign data. Supporter views always return a null amount, including for legacy gifts that allowed public amounts. The financial aggregate view and private rollup are not granted to public roles. Admin reporting still uses the original financial values. No donor email, note, reference, raw donor name for anonymous gifts, or identity grouping key appears in public API responses. This policy is applied by `20261205_private_campaign_amounts.sql`, tracked by `npm run db:campaigns`.
 
 Only successful donations count. Ranking combines gifts by trimmed, lowercased email **per campaign**, including manual gifts with that email. Manual donations without an email count as distinct donors; names alone do not establish identity. The first 10 distinct visible successful supporters earn Founding Supporter. Ranking ties use first payment time and a stable record tie-breaker. Badge thresholds are editable in naira and stored in kobo. `Just donated` expires after 24 hours using database time.
 
-For conservative privacy, an anonymous or amount-hidden gift makes that donor's combined public recognition anonymous or amount-hidden. Admin-hidden entries are excluded from the wall, rankings, tiers and founding order, while their payments remain included in financial totals and the donor count. The donor wall refreshes every 20 seconds while visible. The homepage loads the same filtered endpoint independently of the existing editorial page cache.
+For conservative privacy, an anonymous gift makes that donor's combined public recognition anonymous. All amounts are private regardless of earlier donor display preferences. Admin-hidden entries are excluded from the wall, rankings, tiers and founding order, while their payments remain included in private financial totals and the donor count. The donor wall refreshes every 20 seconds while visible. The homepage loads the same filtered endpoint independently of the existing editorial page cache.
 
-Offline entry defaults to anonymous and hidden amount. Tick each public consent box only after receiving the donor's consent. Supply the donor's email when known to combine online/offline recognition. Offline form submission uses a unique token to prevent double recording on replay. Notes are private. CSV exports are super-admin-only, uncached, and escape spreadsheet formulas.
+Offline entry defaults to anonymous, and amounts are always private. Tick the public-name consent box only after receiving the donor's consent. Supply the donor's email when known to combine online/offline recognition. Offline form submission uses a unique token to prevent double recording on replay. Notes are private. CSV exports are super-admin-only, uncached, and escape spreadsheet formulas.
 
 ## Verification
 

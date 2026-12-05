@@ -5,8 +5,7 @@ import { eq } from 'drizzle-orm';
 import { db } from '$lib/server/db';
 import { campaignsTable, donationsTable, donationSettingsTable } from '$lib/server/schema';
 import { requireSuperAdmin } from '$lib/server/admin-auth';
-import { getPublicCampaign } from '$lib/server/campaign-data';
-import { adminDonations } from '$lib/server/campaign-admin';
+import { adminCampaignStats, adminDonations } from '$lib/server/campaign-admin';
 import { toKobo } from '$lib/server/payment-core';
 import { CAMPAIGN_SLUG } from '$lib/campaign';
 
@@ -19,12 +18,12 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const selected = campaigns.find(c => c.slug === url.searchParams.get('campaign')) || campaigns.find(c => c.slug === CAMPAIGN_SLUG) || campaigns[0];
     const search = (url.searchParams.get('q') || '').slice(0, 100);
     const page = Math.min(100000, Math.max(1, Number.parseInt(url.searchParams.get('page') || '1') || 1));
-    const [publicData, listing, settings] = await Promise.all([
-        selected ? getPublicCampaign(selected.slug) : null,
+    const [stats, listing, settings] = await Promise.all([
+        selected ? adminCampaignStats(selected.id) : null,
         selected ? adminDonations(selected.id, search, page, url.searchParams.get('tab') === 'supporters') : { donations: [], total: 0 },
         db.select().from(donationSettingsTable).limit(1)
     ]);
-    return { campaigns, selected, publicData, ...listing, settings: settings[0], search, page,
+    return { campaigns, selected, stats, ...listing, settings: settings[0], search, page,
         offlineReference: randomUUID(), today: new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date()),
         tab: url.searchParams.get('tab') || 'donations', title: 'Campaigns | TalkAfrika Admin' };
 };
@@ -59,7 +58,7 @@ export const actions: Actions = {
         try { amount = toKobo(text(f, 'amount')); } catch (e) { return fail(400, { error: (e as Error).message }); }
         await db.insert(donationsTable).values({
             campaign_id, reference: `MAN-${token}`, amount, donor_name: name || null, donor_email: email || null,
-            is_anonymous: f.get('public_name') !== 'on', hide_amount: f.get('public_amount') !== 'on',
+            is_anonymous: f.get('public_name') !== 'on', hide_amount: true,
             source: 'manual', channel: 'manual_opay', status: 'success', paid_at, note: note || null, recorded_by: admin.admin_id
         }).onConflictDoNothing({ target: donationsTable.reference });
         return { success: 'Offline donation recorded. Campaign totals and badges have been updated.' };

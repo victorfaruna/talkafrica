@@ -32,15 +32,8 @@ export interface Campaign {
   slug: string;
   title: string;
   description: string;
-  goal_amount: number | null;
   status: "active" | "paused" | "completed";
   cover_image: string | null;
-  raised: number;
-  donor_count: number;
-  donation_count: number;
-  supporter_threshold: number;
-  champion_threshold: number;
-  patron_threshold: number;
 }
 export interface TransferSettings {
   account_number: string;
@@ -55,5 +48,3 @@ export interface PublicCampaign {
   recent: Recognition[];
   transfer: TransferSettings | null;
 }
-export const progress = (c: Campaign) =>
-  c.goal_amount ? Math.round((c.raised / c.goal_amount) * 100) : 0;

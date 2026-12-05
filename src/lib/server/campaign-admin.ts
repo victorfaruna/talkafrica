@@ -2,6 +2,11 @@ import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { db } from './db';
 import { donationsTable as d } from './schema';
 
+export async function adminCampaignStats(campaignId: string) {
+    const [row] = await db.execute(sql`select raised, donor_count, donation_count from public.campaign_progress where id = ${campaignId}`);
+    return row ? { raised: Number(row.raised), donor_count: Number(row.donor_count), donation_count: Number(row.donation_count) } : null;
+}
+
 export function donationFilter(campaignId: string, query: string) {
     const search = `%${query.slice(0, 100).replace(/[\\%_]/g, '\\$&')}%`;
     return and(eq(d.campaign_id, campaignId), query ? or(ilike(d.donor_name, search), ilike(d.donor_email, search), ilike(d.reference, search)) : undefined);

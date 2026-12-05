@@ -15,7 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 // Monetary values are integer kobo. Constraints/RLS/public projections live in
-// supabase/migrations/20261204_crowdfunding.sql (apply with db:campaigns).
+// supabase/migrations (apply with db:campaigns).
 export const campaignsTable = pgTable('campaigns', {
     id: uuid('id').primaryKey().defaultRandom(),
     slug: text('slug').notNull().unique(), title: text('title').notNull(),
@@ -34,7 +34,7 @@ export const donationsTable = pgTable('donations', {
     amount: bigint('amount', { mode: 'number' }).notNull(), currency: text('currency').notNull().default('NGN'),
     donor_name: text('donor_name'), donor_email: text('donor_email'),
     is_anonymous: boolean('is_anonymous').notNull().default(false),
-    hide_amount: boolean('hide_amount').notNull().default(false),
+    hide_amount: boolean('hide_amount').notNull().default(true),
     is_hidden: boolean('is_hidden').notNull().default(false),
     status: text('status').notNull().default('pending'), channel: text('channel'),
     source: text('source').notNull().default('paystack'),

@@ -30,14 +30,14 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress, coo
     const reference = `TA-${randomUUID()}`;
     await db.insert(donationsTable).values({
         campaign_id: campaign.id, reference, amount, donor_email: email, donor_name: name || null,
-        is_anonymous: input.is_anonymous, hide_amount: input.hide_amount
+        is_anonymous: input.is_anonymous, hide_amount: true
     });
     try {
         const origin = env.SITE_URL ? new URL(env.SITE_URL).origin : url.origin;
         const payment = await paystackRequest<{ authorization_url: string; reference: string }>('/transaction/initialize', {
             amount, email, reference, currency: 'NGN',
             callback_url: `${origin}/donate/thank-you`,
-            metadata: { campaign_id: campaign.id, donor_name: name, is_anonymous: input.is_anonymous, hide_amount: input.hide_amount }
+            metadata: { campaign_id: campaign.id, donor_name: name, is_anonymous: input.is_anonymous, hide_amount: true }
         });
         const checkout = new URL(payment.authorization_url);
         if (payment.reference !== reference || checkout.protocol !== 'https:' || checkout.hostname !== 'checkout.paystack.com') error(502, 'Invalid payment service response');

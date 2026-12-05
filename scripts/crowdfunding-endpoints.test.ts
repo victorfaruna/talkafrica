@@ -42,15 +42,16 @@ beforeEach(() => {
             assert.equal(body.currency, 'NGN');
             assert.equal(body.reference, donation.reference);
             assert.equal(body.callback_url, 'https://example.test/donate/thank-you');
+            assert.equal(body.metadata.hide_amount, true);
             return Response.json({ status: true, data: { authorization_url: 'https://checkout.paystack.com/fixture', reference: body.reference } });
         }
         return Response.json({ status: true, data: { reference: donation.reference, amount: donation.amount, currency: 'NGN', status: 'success' } });
     };
 });
 after(async () => { globalThis.fetch = nativeFetch; if (original) Object.assign(db, original); await server?.close(); });
-function event(amount = '1000', origin = 'https://example.test') {
+function event(amount = '1000', origin = 'https://example.test', hideAmount = true) {
     const cookies = new Map<string, string>();
-    return { request: new Request('https://example.test/api/donate', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ campaign_id: campaign.id, amount, name: 'Ada', email: 'ada@example.test', is_anonymous: true, hide_amount: true }) }), url: new URL('https://example.test/api/donate'), getClientAddress: () => '127.0.0.1', cookies: { set: (key: string, value: string) => cookies.set(key, value), get: (key: string) => cookies.get(key) } };
+    return { request: new Request('https://example.test/api/donate', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify({ campaign_id: campaign.id, amount, name: 'Ada', email: 'ada@example.test', is_anonymous: true, hide_amount: hideAmount }) }), url: new URL('https://example.test/api/donate'), getClientAddress: () => '127.0.0.1', cookies: { set: (key: string, value: string) => cookies.set(key, value), get: (key: string) => cookies.get(key) } };
 }
 test('initialize persists a pending donation before Paystack and never accepts a client success flag', async () => {
     const e = event();
@@ -68,6 +69,10 @@ test('initialize rejects invalid amounts, cross-origin calls and excess attempts
     const response = await initialize(event());
     assert.equal(response.status, 429);
     assert.equal(writes.length, 0);
+});
+test('a browser cannot opt into publishing a donation amount', async () => {
+    assert.equal((await initialize(event('1000', 'https://example.test', false))).status, 200);
+    assert.equal(donation.hide_amount, true);
 });
 test('webhook rejects bad signatures and tampered money, valid replay changes the row once', async () => {
     await initialize(event());

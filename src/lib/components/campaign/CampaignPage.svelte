@@ -3,7 +3,7 @@
   import Header from "$lib/components/Header.svelte";
   import Footer from "$lib/components/Footer.svelte";
   import Badges from "./Badges.svelte";
-  import { money, progress, type PublicCampaign } from "$lib/campaign";
+  import { money, type PublicCampaign } from "$lib/campaign";
   let { data }: { data: PublicCampaign & { checkoutAvailable: boolean } } =
     $props();
   let live = $state(data);
@@ -17,13 +17,12 @@
   let donorName = $state("");
   let email = $state("");
   let anonymous = $state(false);
-  let hideAmount = $state(false);
   let processing = $state(false);
   let message = $state("");
   let copyMessage = $state("");
   let amount = $derived(customSelected ? custom : selected);
   let amountKobo = $derived(Math.round(Number(amount || 0) * 100));
-  let active = $derived(campaign.status === "active" && !!campaign.goal_amount);
+  let active = $derived(campaign.status === "active");
   let transfer = $derived(live.transfer);
   let transferAvailable = $derived(
     !!transfer?.account_number && !!transfer?.account_name,
@@ -65,7 +64,7 @@
           name: donorName,
           email,
           is_anonymous: anonymous,
-          hide_amount: hideAmount,
+          hide_amount: true,
         }),
       });
       const result = await response.json();
@@ -125,40 +124,6 @@
     </section>
     <div class="campaign-body">
       <div class="campaign-grid">
-        <section class="card progress-card" aria-label="Campaign progress">
-          <div class="section-top">
-            <p class="eyebrow">Every gift moves a story forward</p>
-            <span class="status"
-              >{campaign.status === "active"
-                ? "Accepting donations"
-                : campaign.status === "completed"
-                  ? "Campaign completed"
-                  : "Campaign paused"}</span
-            >
-          </div>
-          <div class="raised">{money(campaign.raised)} <span>raised</span></div>
-          <p class="goal-label">
-            {campaign.goal_amount
-              ? `of our ${money(campaign.goal_amount)} goal`
-              : "Our fundraising goal will be announced soon."}
-          </p>
-          <div
-            class="progress-track"
-            role="progressbar"
-            aria-label="Fundraising progress"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow={Math.min(progress(campaign), 100)}
-          >
-            <span style:width={`${Math.min(progress(campaign), 100)}%`}></span>
-          </div>
-          <div class="progress-meta">
-            <strong>{progress(campaign)}% funded</strong><span
-              ><strong>{campaign.donor_count}</strong>
-              {campaign.donor_count === 1 ? "supporter" : "supporters"}</span
-            >
-          </div>
-        </section>
         <form id="donation-form" class="card donation-card" onsubmit={donate}>
           <p class="eyebrow">Big stories start with a little support</p>
           <h2>Give a creator a start.</h2>
@@ -215,13 +180,12 @@
             </p>
             <label class="check"
               ><input type="checkbox" bind:checked={anonymous} /> Give anonymously</label
-            ><label class="check"
-              ><input type="checkbox" bind:checked={hideAmount} /> Hide my amount</label
             >
             <p class="field-note privacy-note">
-              Anonymous gifts appear as “Anonymous Supporter”. If any gift
-              linked to your email is anonymous or hides its amount, we keep
-              that preference across your public recognition.
+              Donation amounts are kept private. Anonymous gifts appear as
+              “Anonymous Supporter”. If any gift linked to your email is
+              anonymous, we keep your name private across your public
+              recognition.
             </p>
             <button
               class="primary donate-button"
@@ -299,8 +263,9 @@
                 >{/if}
             </div>
             <p class="field-note">
-              Include the name you want displayed and whether you want your name
-              or amount kept private. Transfers appear after confirmation.
+              Include the name you want displayed, or ask to remain anonymous.
+              Donation amounts stay private. Transfers appear after
+              confirmation.
             </p>
           {:else}<p class="muted">
               Direct-transfer details will be available soon.
@@ -331,9 +296,6 @@
                     <div class="supporter-info">
                       <strong>{supporter.name}</strong><Badges {supporter} />
                     </div>
-                    {#if supporter.amount !== null}<span class="gift"
-                        >{money(supporter.amount)}</span
-                      >{/if}
                   </li>{/each}
               </ol>{:else}<p class="empty">
                 Be one of the first to help bring a story to life.
@@ -349,9 +311,6 @@
                     <div class="supporter-info">
                       <strong>{supporter.name}</strong><Badges {supporter} />
                     </div>
-                    {#if supporter.amount !== null}<span class="gift"
-                        >{money(supporter.amount)}</span
-                      >{/if}
                   </li>{/each}
               </ul>{:else}<p class="empty">
                 Your support could be the start of something wonderful.
@@ -359,11 +318,8 @@
           </section>
         </div>
         <p class="recognition-note">
-          The first 10 supporters receive a Founding Supporter badge. {money(
-            campaign.champion_threshold,
-          )} in combined gifts earns Champion; {money(
-            campaign.patron_threshold,
-          )} earns Patron.
+          The first 10 supporters receive a Founding Supporter badge. Every
+          contribution is appreciated. Donation amounts remain private.
         </p>
       </section>
       <p class="closing-line">
@@ -515,64 +471,6 @@
     align-items: center;
     gap: 0.75rem;
     flex-wrap: wrap;
-  }
-  .status {
-    font-size: 0.65rem;
-    font-weight: 600;
-    border: 1px solid var(--line);
-    padding: 0.35rem 0.6rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .progress-card .section-top {
-    padding-bottom: 1.1rem;
-    border-bottom: 1px solid var(--line);
-  }
-  .progress-card .eyebrow {
-    max-width: 220px;
-  }
-  .raised {
-    font-family: var(--font-clash-grotesk);
-    font-size: clamp(2.6rem, 4vw, 4rem);
-    font-weight: 600;
-    margin-top: 1.2rem;
-    line-height: 1.1;
-    letter-spacing: -0.05em;
-    overflow-wrap: anywhere;
-  }
-  .raised span {
-    font-family: var(--font-poppins);
-    font-size: 0.85rem;
-    font-weight: 400;
-    color: #666;
-    letter-spacing: 0;
-  }
-  .goal-label {
-    font-size: 0.85rem;
-    color: #666;
-    margin: 0.6rem 0 1.5rem;
-  }
-  .progress-track {
-    height: 8px;
-    background: #e8e6e0;
-    overflow: hidden;
-  }
-  .progress-track span {
-    display: block;
-    height: 100%;
-    background: var(--orange);
-    transition: width 0.5s;
-  }
-  .progress-meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 0.8rem;
-    font-size: 0.75rem;
-    color: #555;
-  }
-  .progress-meta > strong {
-    color: var(--ink);
   }
   .donation-card {
     scroll-margin-top: 1.5rem;
@@ -941,12 +839,6 @@
     font-size: 0.85rem;
     overflow-wrap: anywhere;
   }
-  .gift {
-    font-size: 0.8rem;
-    font-weight: 600;
-    white-space: nowrap;
-    padding-top: 0.1rem;
-  }
   .empty {
     padding: 2rem 0;
     color: #666;
@@ -998,11 +890,10 @@
     }
     .donation-card {
       grid-column: 2;
-      grid-row: 1 / span 3;
+      grid-row: 1 / span 2;
       position: sticky;
       top: 1.5rem;
     }
-    .progress-card,
     .goal-card,
     .transfer-card {
       grid-column: 1;
@@ -1036,7 +927,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .progress-track span,
     .primary {
       transition: none;
     }

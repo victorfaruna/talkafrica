@@ -4,8 +4,6 @@
     CAMPAIGN_SLUG,
     STORYTELLERS_FEATURE_PATH,
     campaignPath,
-    money,
-    progress,
     type PublicCampaign,
   } from "$lib/campaign";
   import Badges from "./campaign/Badges.svelte";
@@ -211,59 +209,19 @@
         <h3>Small gifts.<br /><span>Big possibilities.</span></h3>
       </div>
       <div class="progress-and-supporters">
-        {#if campaignData}
-          <div class="progress-numbers">
-            <p>
-              <strong>{money(campaignData.campaign.raised)}</strong>
-              <span
-                >raised{#if campaignData.campaign.goal_amount}
-                  of {money(campaignData.campaign.goal_amount)}{:else}
-                  so far{/if}</span
-              >
-            </p>
-            <span class="supporter-count"
-              >{campaignData.campaign.donor_count}
-              {campaignData.campaign.donor_count === 1
-                ? "supporter"
-                : "supporters"}</span
-            >
-          </div>
-          <div
-            class="progress-track"
-            role="progressbar"
-            aria-label="Equip The Story Tellers campaign progress"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow={Math.min(100, progress(campaignData.campaign))}
-          >
-            <span
-              style:width={`${Math.min(100, progress(campaignData.campaign))}%`}
-            ></span>
-          </div>
-          <div class="progress-footnote">
-            <span
-              >{campaignData.campaign.goal_amount
-                ? `${progress(campaignData.campaign)}% of the goal`
-                : "Every confirmed gift counts."}</span
-            ><a href={campaignPath()}>See the campaign &amp; supporters</a>
-          </div>
-          {#if campaignData.top.length}<div class="mini-supporters">
-              <p>Big love to the people showing up.</p>
-              {#each campaignData.top.slice(0, 3) as supporter}<div>
-                  <strong>{supporter.name}</strong><Badges
-                    {supporter}
-                    compact
-                  />{#if supporter.amount !== null}<span
-                      >{money(supporter.amount)}</span
-                    >{/if}
-                </div>{/each}
-            </div>{/if}
-        {:else}<p class="loading-progress">
-            Their next chapter starts with us.
-          </p>
-          <a class="loading-link" href={campaignPath()}
-            >See campaign progress &amp; supporters</a
-          >{/if}
+        <p class="loading-progress">
+          Every gift helps put tools in a creator’s hands.
+        </p>
+        <p class="private-gifts">Donation amounts are kept private.</p>
+        <a class="loading-link" href={campaignPath()}
+          >See the campaign &amp; supporters</a
+        >
+        {#if campaignData?.top.length}<div class="mini-supporters">
+            <p>Big love to the people showing up.</p>
+            {#each campaignData.top.slice(0, 3) as supporter}<div>
+                <strong>{supporter.name}</strong><Badges {supporter} compact />
+              </div>{/each}
+          </div>{/if}
       </div>
     </div>
   </div>
@@ -743,53 +701,6 @@
     min-width: 0;
     align-self: center;
   }
-  .progress-numbers {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-  .progress-numbers strong {
-    font-family: var(--font-clash-grotesk);
-    font-size: 2rem;
-    font-weight: 600;
-    letter-spacing: -0.03em;
-  }
-  .progress-numbers p > span,
-  .supporter-count {
-    font-size: 0.8rem;
-    color: #fff9e8b3;
-  }
-  .progress-track {
-    height: 7px;
-    background: #fff9e82b;
-    margin: 1rem 0 0.7rem;
-    overflow: hidden;
-  }
-  .progress-track > span {
-    display: block;
-    height: 100%;
-    background: var(--poster-yellow);
-    transition: width 0.4s;
-  }
-  .progress-footnote {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-    font-size: 0.75rem;
-    color: #fff9e8a6;
-  }
-  .progress-footnote a {
-    color: var(--poster-yellow);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    min-height: 32px;
-    display: inline-flex;
-    align-items: center;
-  }
   .mini-supporters {
     border-top: 1px solid #fff9e82b;
     margin-top: 1rem;
@@ -807,9 +718,6 @@
     flex-wrap: wrap;
     margin-top: 0.5rem;
   }
-  .mini-supporters > div > span {
-    color: var(--poster-yellow);
-  }
   .loading-progress {
     font-size: 1.1rem;
     font-weight: 500;
@@ -820,6 +728,11 @@
     text-decoration: underline;
     font-size: 0.85rem;
     text-underline-offset: 4px;
+  }
+  .private-gifts {
+    color: #fff9e8b3;
+    font-size: 0.85rem;
+    margin-bottom: 0.75rem;
   }
   a:focus-visible,
   button:focus-visible {
@@ -1025,8 +938,7 @@
     .rally-strip > div {
       animation: none;
     }
-    .donate-link,
-    .progress-track > span {
+    .donate-link {
       transition: none;
     }
   }
