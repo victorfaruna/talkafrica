@@ -47,6 +47,21 @@
   }
 </script>
 
+{#snippet burst()}
+  <svg
+    viewBox="0 0 24 24"
+    width="1em"
+    height="1em"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="3"
+    aria-hidden="true"
+    focusable="false"
+    style="display: block"
+    ><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5" /></svg
+  >
+{/snippet}
+
 <section
   id="equip-the-story-tellers"
   class="storytellers"
@@ -56,8 +71,8 @@
   <div class="poster">
     <div class="poster-topline">
       <p>
-        <span class="tiny-sun" aria-hidden="true">✳</span> TALKAFRIKA COMMUNITY
-        POWER
+        <span class="tiny-sun" aria-hidden="true">{@render burst()}</span> TALKAFRIKA
+        COMMUNITY POWER
       </p>
       <a href={STORYTELLERS_FEATURE_PATH} class="feature-link"
         >EQUIP THE STORY TELLERS <svg
@@ -192,13 +207,14 @@
 
   <div class="rally-strip" aria-hidden="true">
     <div>
-      <span>NIGERIAN VOICES</span><b>✳</b><span>BIG IDEAS</span><b>✳</b><span
-        >OUR STORIES</span
-      ><b>✳</b><span>OUR FUTURE</span><b>✳</b><span>NIGERIAN VOICES</span><b
-        >✳</b
-      ><span>BIG IDEAS</span><b>✳</b><span>OUR STORIES</span><b>✳</b><span
-        >OUR FUTURE</span
-      ><b>✳</b>
+      <span>NIGERIAN VOICES</span><b>{@render burst()}</b><span>BIG IDEAS</span
+      ><b>{@render burst()}</b><span>OUR STORIES</span><b>{@render burst()}</b
+      ><span>OUR FUTURE</span><b>{@render burst()}</b><span
+        >NIGERIAN VOICES</span
+      ><b>{@render burst()}</b><span>BIG IDEAS</span><b>{@render burst()}</b
+      ><span>OUR STORIES</span><b>{@render burst()}</b><span>OUR FUTURE</span><b
+        >{@render burst()}</b
+      >
     </div>
   </div>
 

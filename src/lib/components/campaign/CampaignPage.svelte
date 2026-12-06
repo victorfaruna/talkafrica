@@ -245,7 +245,14 @@
               <p class="account-number">{transfer!.account_number}</p>
               <p class="account-name">{transfer!.account_name}</p>
               <button type="button" class="copy-button" onclick={copyAccount}
-                >Copy account number <span aria-hidden="true">↗</span></button
+                >Copy account number <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                  focusable="false"><path d="M7 17 17 7M7 7h10v10" /></svg
+                ></button
               >
             </div>
             <p class="receipt-note">
@@ -734,8 +741,10 @@
   .copy-button:hover {
     color: #8a4b00;
   }
-  .copy-button > span {
-    font-size: 1.2rem;
+  .copy-button > svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex-shrink: 0;
   }
   .receipt-note {
     font-size: 0.8rem;
