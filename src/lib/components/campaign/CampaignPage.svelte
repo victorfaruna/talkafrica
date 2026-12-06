@@ -23,6 +23,9 @@
   let amount = $derived(customSelected ? custom : selected);
   let amountKobo = $derived(Math.round(Number(amount || 0) * 100));
   let active = $derived(campaign.status === "active");
+  let checkoutComingSoon = $derived(
+    !data.checkoutAvailable && campaign.status !== "completed",
+  );
   let transfer = $derived(live.transfer);
   let transferAvailable = $derived(
     !!transfer?.account_number && !!transfer?.account_name,
@@ -47,7 +50,7 @@
   });
   async function donate(event: SubmitEvent) {
     event.preventDefault();
-    if (processing) return;
+    if (processing || !active || !data.checkoutAvailable) return;
     message = "";
     if (!/^\d+(\.\d{1,2})?$/.test(amount) || amountKobo < 10000) {
       message = "Please enter at least ₦100, with up to two decimal places.";
@@ -124,94 +127,146 @@
     </section>
     <div class="campaign-body">
       <div class="campaign-grid">
-        <form id="donation-form" class="card donation-card" onsubmit={donate}>
-          <p class="eyebrow">Big stories start with a little support</p>
-          <h2>Give a creator a start.</h2>
-          <p class="muted">Choose your gift. Help an idea become a story.</p>
-          <fieldset disabled={!active || !data.checkoutAvailable || processing}>
-            <legend>Choose an amount</legend>
-            <div class="amounts">
-              {#each ["1000", "2000", "5000", "10000"] as value}<button
-                  type="button"
-                  class:selected={!customSelected && selected === value}
-                  aria-pressed={!customSelected && selected === value}
-                  onclick={() => {
-                    selected = value;
-                    customSelected = false;
-                  }}>{money(Number(value) * 100)}</button
-                >{/each}
-            </div>
-            <label class="custom-choice"
-              ><input type="checkbox" bind:checked={customSelected} /> Choose a custom
-              amount</label
+        <form
+          id="donation-form"
+          class="card donation-card"
+          class:checkout-coming-soon={checkoutComingSoon}
+          onsubmit={donate}
+        >
+          <div
+            class="checkout-content"
+            inert={checkoutComingSoon}
+            aria-hidden={checkoutComingSoon}
+          >
+            <p class="eyebrow">Big stories start with a little support</p>
+            <h2>Give a creator a start.</h2>
+            <p class="muted">Choose your gift. Help an idea become a story.</p>
+            <fieldset
+              disabled={!active || !data.checkoutAvailable || processing}
             >
-            {#if customSelected}<label for="custom-amount">Amount (₦)</label
+              <legend>Choose an amount</legend>
+              <div class="amounts">
+                {#each ["1000", "2000", "5000", "10000"] as value}<button
+                    type="button"
+                    class:selected={!customSelected && selected === value}
+                    aria-pressed={!customSelected && selected === value}
+                    onclick={() => {
+                      selected = value;
+                      customSelected = false;
+                    }}>{money(Number(value) * 100)}</button
+                  >{/each}
+              </div>
+              <label class="custom-choice"
+                ><input type="checkbox" bind:checked={customSelected} /> Choose a
+                custom amount</label
+              >
+              {#if customSelected}<label for="custom-amount">Amount (₦)</label
+                ><input
+                  id="custom-amount"
+                  type="text"
+                  inputmode="decimal"
+                  bind:value={custom}
+                  placeholder="Enter an amount"
+                  required
+                />
+                <p class="field-note">Minimum gift: ₦100</p>{/if}
+              <label for="donor-name"
+                >Your name <span class="optional">(optional)</span></label
               ><input
-                id="custom-amount"
-                type="text"
-                inputmode="decimal"
-                bind:value={custom}
-                placeholder="Enter an amount"
+                id="donor-name"
+                name="name"
+                autocomplete="name"
+                maxlength="100"
+                bind:value={donorName}
+                placeholder="How should we thank you?"
+              />
+              <label for="donor-email">Email address</label><input
+                id="donor-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                maxlength="254"
+                bind:value={email}
+                placeholder="you@example.com"
                 required
               />
-              <p class="field-note">Minimum gift: ₦100</p>{/if}
-            <label for="donor-name"
-              >Your name <span class="optional">(optional)</span></label
-            ><input
-              id="donor-name"
-              name="name"
-              autocomplete="name"
-              maxlength="100"
-              bind:value={donorName}
-              placeholder="How should we thank you?"
-            />
-            <label for="donor-email">Email address</label><input
-              id="donor-email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              maxlength="254"
-              bind:value={email}
-              placeholder="you@example.com"
-              required
-            />
-            <p class="field-note">
-              For your payment receipt. Your email stays private.
+              <p class="field-note">
+                For your payment receipt. Your email stays private.
+              </p>
+              <label class="check"
+                ><input type="checkbox" bind:checked={anonymous} /> Give anonymously</label
+              >
+              <p class="field-note privacy-note">
+                Donation amounts are kept private. Anonymous gifts appear as
+                “Anonymous Supporter”. If any gift linked to your email is
+                anonymous, we keep your name private across your public
+                recognition.
+              </p>
+              <button
+                class="primary donate-button"
+                type="submit"
+                disabled={processing || !amountKobo || amountKobo < 10000}
+                >{processing
+                  ? "Opening secure checkout…"
+                  : `Donate ${money(Number.isFinite(amountKobo) ? amountKobo : 0)}`}</button
+              >
+            </fieldset>
+            {#if !active}<p class="notice">
+                {campaign.status === "completed"
+                  ? "Thank you to everyone who made this campaign possible."
+                  : "This campaign is paused. Please check back soon to give."}
+              </p>{:else if !data.checkoutAvailable}<p class="notice">
+                Online donations are temporarily unavailable. Please check back
+                soon or use the direct-transfer details below.
+              </p>{/if}
+            {#if message}<p class="error" role="alert">{message}</p>{/if}
+            <p class="trust">
+              <svg viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6L12 3Z" /><path
+                  d="m8 12 3 3 5-6"
+                /></svg
+              > Secured by Paystack · Receipt sent by email
             </p>
-            <label class="check"
-              ><input type="checkbox" bind:checked={anonymous} /> Give anonymously</label
+          </div>
+          {#if checkoutComingSoon}
+            <section
+              class="checkout-overlay"
+              aria-labelledby="checkout-coming-soon"
             >
-            <p class="field-note privacy-note">
-              Donation amounts are kept private. Anonymous gifts appear as
-              “Anonymous Supporter”. If any gift linked to your email is
-              anonymous, we keep your name private across your public
-              recognition.
-            </p>
-            <button
-              class="primary donate-button"
-              type="submit"
-              disabled={processing || !amountKobo || amountKobo < 10000}
-              >{processing
-                ? "Opening secure checkout…"
-                : `Donate ${money(Number.isFinite(amountKobo) ? amountKobo : 0)}`}</button
-            >
-          </fieldset>
-          {#if !active}<p class="notice">
-              {campaign.status === "completed"
-                ? "Thank you to everyone who made this campaign possible."
-                : "This campaign is paused. Please check back soon to give."}
-            </p>{:else if !data.checkoutAvailable}<p class="notice">
-              Online donations are temporarily unavailable. Please check back
-              soon or use the direct-transfer details below.
-            </p>{/if}
-          {#if message}<p class="error" role="alert">{message}</p>{/if}
-          <p class="trust">
-            <svg viewBox="0 0 24 24" aria-hidden="true"
-              ><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6L12 3Z" /><path
-                d="m8 12 3 3 5-6"
-              /></svg
-            > Secured by Paystack · Receipt sent by email
-          </p>
+              <div class="checkout-announcement">
+                <p class="checkout-label">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6L12 3Z" />
+                    <path d="m8 12 3 3 5-6" />
+                  </svg>
+                  Online donations · Paystack
+                </p>
+                <h2 id="checkout-coming-soon">Coming<br />soon.</h2>
+                <p class="checkout-description">
+                  We’re getting secure online donations ready.
+                  {#if transferAvailable}
+                    You can still help equip a storyteller with a direct OPay
+                    transfer.
+                  {:else}
+                    Check back soon to support the next generation of
+                    storytellers.
+                  {/if}
+                </p>
+                {#if transferAvailable}
+                  <a class="primary" href="#direct-transfer"
+                    >Give through OPay</a
+                  >
+                {/if}
+              </div>
+            </section>
+          {/if}
         </form>
         <section class="goal-card">
           <div class="equipment-icons" aria-hidden="true">
@@ -232,7 +287,7 @@
             creators share their ideas with the world.
           </p>
         </section>
-        <section class="card transfer-card">
+        <section id="direct-transfer" class="card transfer-card">
           <div class="section-top">
             <h2>Prefer a direct transfer?</h2>
             <span class="opay-label">{transfer?.bank || "OPay"}</span>
@@ -480,11 +535,68 @@
     flex-wrap: wrap;
   }
   .donation-card {
+    position: relative;
     scroll-margin-top: 1.5rem;
     border-top: 4px solid var(--ink);
   }
-  .donation-card > .eyebrow {
+  .checkout-content > .eyebrow {
     color: #8a4b00;
+  }
+  .checkout-coming-soon {
+    height: 32rem;
+    overflow: hidden;
+  }
+  .checkout-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: rgb(242 241 237 / 94%);
+  }
+  .checkout-announcement {
+    width: 100%;
+    max-width: 25rem;
+    padding: 1.5rem 0;
+    border-top: 3px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+  }
+  .checkout-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .checkout-label svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
+  .checkout-announcement h2 {
+    font-size: clamp(3rem, 6vw, 4.5rem);
+    line-height: 0.95;
+    margin: 1.25rem 0;
+  }
+  .checkout-description {
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+  .checkout-overlay .primary {
+    width: 100%;
+    margin-top: 1.5rem;
+    background: var(--orange);
+    color: var(--ink);
+  }
+  .checkout-overlay .primary:hover {
+    background: var(--ink);
+    color: white;
+  }
+  .transfer-card {
+    scroll-margin-top: 1.5rem;
   }
   h2 {
     font-size: clamp(1.85rem, 3vw, 2.7rem);
@@ -496,7 +608,7 @@
     color: #666;
     line-height: 1.8;
   }
-  .donation-card > .muted {
+  .checkout-content > .muted {
     font-size: 0.85rem;
     padding-bottom: 1.5rem;
     border-bottom: 1px solid var(--line);
