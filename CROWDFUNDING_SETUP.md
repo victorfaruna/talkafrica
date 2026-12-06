@@ -1,4 +1,4 @@
-# TalkAfrika crowdfunding
+# TalkAfrica crowdfunding
 
 Implemented routes:
 
@@ -20,7 +20,17 @@ Implemented routes:
 
 Financial admin access also replaces the previous admin-ID cookie with a random, expiring, server-validated session. Existing sessions must sign in again once after deployment. Only token hashes are stored in the RLS-protected `admin_sessions` table; logout revokes the session. No new signing secret is needed.
 
-The schema migration was applied to the connected database during implementation. No Paystack keys were available; real provider checkout and dashboard receipt delivery must still be tested with the owner's test keys.
+The schema migration was applied to the connected database during implementation. A successful test-mode card donation, signed webhook settlement, read-only callback verification and Paystack receipt delivery were verified. Bad signatures, altered amounts and webhook replay were also checked. Temporary test campaign records were removed after verification.
+
+## Branded receipt preview
+
+Super admins can open **Preview receipt design** from `/admin/campaigns`, or visit `/admin/campaigns/receipt-preview`. It renders fictional sample data, is uncached and requires super-admin access directly on the endpoint. It never looks up a donor or sends email.
+
+The server-only template is `src/lib/server/email/donation-receipt.ts`. It provides HTML and plain text with TalkAfrica's orange, black and square-edged editorial design. Only the recipient's own donation amount appears; campaign totals and goals are excluded. HTML values are escaped, and pending or failed donations cannot be rendered as receipts.
+
+This template is not connected to email delivery and does not change Paystack's native receipt. Keep Paystack customer receipts enabled until custom delivery has been configured and verified.
+
+Recommended delivery setup: create a [Resend](https://resend.com/) account and [verify a sending subdomain](https://resend.com/docs/dashboard/domains/introduction), such as `updates.talkafricang.com`. Add the exact DNS records Resend supplies. Use a sender such as `TalkAfrica <receipts@updates.talkafricang.com>` and an existing monitored address for replies. Once verified, configure its sending API key privately in Vercel and the local environment, then connect delivery to confirmed donations with durable deduplication and retries. Do not send from the browser or the callback page. Review duplicate receipt settings before enabling custom delivery.
 
 ## Privacy and recognition rules
 
