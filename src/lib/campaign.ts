@@ -1,4 +1,5 @@
 export const CAMPAIGN_SLUG = "equip-the-story-tellers";
+export const MIN_ONLINE_DONATION_KOBO = 50000;
 export const STORYTELLERS_FEATURE_PATH = "/equip-the-story-tellers";
 export const STORYTELLERS_FLYER_PATH = "/images/equip-the-story-tellers.jpeg";
 export const STORYTELLERS_SHARE_IMAGE = {

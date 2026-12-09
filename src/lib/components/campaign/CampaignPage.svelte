@@ -3,7 +3,11 @@
   import Header from "$lib/components/Header.svelte";
   import Footer from "$lib/components/Footer.svelte";
   import Badges from "./Badges.svelte";
-  import { money, type PublicCampaign } from "$lib/campaign";
+  import {
+    MIN_ONLINE_DONATION_KOBO,
+    money,
+    type PublicCampaign,
+  } from "$lib/campaign";
   let { data }: { data: PublicCampaign & { checkoutAvailable: boolean } } =
     $props();
   let live = $state(data);
@@ -11,17 +15,20 @@
     live = data;
   });
   let campaign = $derived(live.campaign);
-  let selected = $state("1000");
-  let custom = $state("");
-  let customSelected = $state(false);
+  let amount = $state("1000");
   let donorName = $state("");
   let email = $state("");
   let anonymous = $state(false);
   let processing = $state(false);
   let message = $state("");
   let copyMessage = $state("");
-  let amount = $derived(customSelected ? custom : selected);
   let amountKobo = $derived(Math.round(Number(amount || 0) * 100));
+  let amountValid = $derived(
+    /^\d{1,11}(\.\d{1,2})?$/.test(amount.trim()) &&
+      Number.isSafeInteger(amountKobo) &&
+      amountKobo >= MIN_ONLINE_DONATION_KOBO &&
+      amountKobo <= 1_000_000_000_000,
+  );
   let active = $derived(campaign.status === "active");
   let transfer = $derived(live.transfer);
   let transferAvailable = $derived(
@@ -49,8 +56,8 @@
     event.preventDefault();
     if (processing || !active || !data.checkoutAvailable) return;
     message = "";
-    if (!/^\d+(\.\d{1,2})?$/.test(amount) || amountKobo < 10000) {
-      message = "Please enter at least ₦100, with up to two decimal places.";
+    if (!amountValid) {
+      message = "Please enter a valid donation amount.";
       return;
     }
     processing = true;
@@ -133,28 +140,28 @@
             <div class="amounts">
               {#each ["1000", "2000", "5000", "10000"] as value}<button
                   type="button"
-                  class:selected={!customSelected && selected === value}
-                  aria-pressed={!customSelected && selected === value}
+                  class:selected={amount === value}
+                  aria-pressed={amount === value}
                   onclick={() => {
-                    selected = value;
-                    customSelected = false;
+                    amount = value;
+                    message = "";
                   }}>{money(Number(value) * 100)}</button
                 >{/each}
             </div>
-            <label class="custom-choice"
-              ><input type="checkbox" bind:checked={customSelected} /> Choose a custom
-              amount</label
-            >
-            {#if customSelected}<label for="custom-amount">Amount (₦)</label
-              ><input
-                id="custom-amount"
-                type="text"
-                inputmode="decimal"
-                bind:value={custom}
-                placeholder="Enter an amount"
-                required
-              />
-              <p class="field-note">Minimum gift: ₦100</p>{/if}
+            <label for="custom-amount">Or enter your own amount (₦)</label>
+            <input
+              id="custom-amount"
+              name="amount"
+              type="text"
+              inputmode="decimal"
+              maxlength="14"
+              bind:value={amount}
+              oninput={() => {
+                message = "";
+              }}
+              placeholder="Enter your amount"
+              required
+            />
             <label for="donor-name"
               >Your name <span class="optional">(optional)</span></label
             ><input
@@ -190,10 +197,12 @@
             <button
               class="primary donate-button"
               type="submit"
-              disabled={processing || !amountKobo || amountKobo < 10000}
+              disabled={processing || !amountValid}
               >{processing
                 ? "Opening secure checkout…"
-                : `Donate ${money(Number.isFinite(amountKobo) ? amountKobo : 0)}`}</button
+                : Number.isFinite(amountKobo) && amountKobo > 0
+                  ? `Donate ${money(amountKobo)}`
+                  : "Donate"}</button
             >
           </fieldset>
           {#if !active}<p class="notice">
@@ -576,17 +585,12 @@
     width: 18px;
     flex-shrink: 0;
   }
-  .check,
-  .custom-choice {
+  .check {
     display: flex;
     gap: 0.65rem;
     align-items: center;
     min-height: 32px;
     cursor: pointer;
-  }
-  .custom-choice {
-    font-weight: 400;
-    font-size: 0.8rem;
   }
   .field-note {
     font-size: 0.73rem;

@@ -38,7 +38,7 @@ beforeEach(() => {
     globalThis.fetch = async (url: any, options: any) => {
         if (String(url).includes('/initialize')) {
             const body = JSON.parse(options.body);
-            assert.equal(body.amount, 100000);
+            assert.equal(body.amount, donation.amount);
             assert.equal(body.currency, 'NGN');
             assert.equal(body.reference, donation.reference);
             assert.equal(body.callback_url, 'https://example.test/donate/thank-you');
@@ -69,6 +69,18 @@ test('initialize rejects invalid amounts, cross-origin calls and excess attempts
     const response = await initialize(event());
     assert.equal(response.status, 429);
     assert.equal(writes.length, 0);
+});
+
+test('online donations enforce the 500-naira minimum before writing or initializing checkout', async () => {
+    for (const amount of ['100', '499', '499.99']) {
+        await assert.rejects(initialize(event(amount)), (e: any) => e.status === 400);
+    }
+    assert.equal(writes.length, 0);
+    assert.equal((await initialize(event('500'))).status, 200);
+    assert.equal(donation.amount, 50000);
+    assert.equal(donation.status, 'pending');
+    assert.equal((await initialize(event('500.01'))).status, 200);
+    assert.equal(donation.amount, 50001);
 });
 test('a browser cannot opt into publishing a donation amount', async () => {
     assert.equal((await initialize(event('1000', 'https://example.test', false))).status, 200);

@@ -8,6 +8,7 @@ import { campaignsTable, donationsTable } from '$lib/server/schema';
 import { toKobo } from '$lib/server/payment-core';
 import { paystackRequest, paystackSecret } from '$lib/server/paystack';
 import { allowInitialization } from '$lib/server/donation-rate-limit';
+import { MIN_ONLINE_DONATION_KOBO } from '$lib/campaign';
 
 export const POST: RequestHandler = async ({ request, url, getClientAddress, cookies }) => {
     if (request.headers.get('origin') !== url.origin) error(403, 'Invalid request origin');
@@ -20,7 +21,7 @@ export const POST: RequestHandler = async ({ request, url, getClientAddress, coo
     try { input = JSON.parse(raw); } catch { error(400, 'Invalid donation details'); }
     if (!input || typeof input !== 'object' || typeof input.campaign_id !== 'string' || !/^[a-f0-9-]{36}$/i.test(input.campaign_id)) error(400, 'Invalid campaign');
     let amount: number;
-    try { amount = toKobo(input.amount); } catch (e) { error(400, (e as Error).message); }
+    try { amount = toKobo(input.amount, MIN_ONLINE_DONATION_KOBO); } catch (e) { error(400, (e as Error).message); }
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) error(400, 'Enter a valid email address');

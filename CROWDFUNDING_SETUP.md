@@ -5,7 +5,7 @@ Implemented routes:
 - `/equip-the-story-tellers`: shareable homepage feature link, following Emergence's behavior of opening the homepage directly at its section. Includes campaign-specific social metadata; donation actions open the secure campaign form.
 
 - `/donate` and `/campaigns/equip-the-story-tellers`: campaign, Paystack checkout, OPay transfer details, badges, top 5 and latest 10 supporters. Received amounts, financial targets and progress totals are private.
-- `/api/donate`: server initialization, minimum ₦100, five attempts per IP per minute in the shared database.
+- `/api/donate`: server initialization, minimum ₦500 for online donations, five attempts per IP per minute in the shared database. The custom amount field is always visible; no minimum amount hint is shown on the form.
 - `/api/paystack/webhook`: raw-body HMAC SHA512 validation, amount/currency/reference checks, atomic idempotent settlement.
 - `/donate/thank-you`: server-side Paystack verification; never settles donations. An HttpOnly checkout cookie limits access to the originating browser. Sharing uses the campaign URL, never the payment reference.
 - `/admin/campaigns`: super-admin campaign editor, donation search/CSV, supporters and visibility controls, offline entry, editable transfer settings.
