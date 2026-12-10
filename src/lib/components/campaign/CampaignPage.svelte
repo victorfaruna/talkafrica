@@ -16,9 +16,8 @@
   });
   let campaign = $derived(live.campaign);
   const startingAmount = String(MIN_ONLINE_DONATION_KOBO / 100);
-  const suggestedAmounts = [startingAmount, "1000", "5000", "1000"];
+  const suggestedAmounts = [startingAmount, "1000", "5000", "10000"];
   let amount = $state(startingAmount);
-  let selectedPreset = $state(0);
   let donorName = $state("");
   let email = $state("");
   let anonymous = $state(false);
@@ -141,13 +140,12 @@
           <fieldset disabled={!active || !data.checkoutAvailable || processing}>
             <legend>Choose an amount</legend>
             <div class="amounts">
-              {#each suggestedAmounts as value, index}<button
+              {#each suggestedAmounts as value}<button
                   type="button"
-                  class:selected={selectedPreset === index}
-                  aria-pressed={selectedPreset === index}
+                  class:selected={amount === value}
+                  aria-pressed={amount === value}
                   onclick={() => {
                     amount = value;
-                    selectedPreset = index;
                     message = "";
                   }}>{money(Number(value) * 100)}</button
                 >{/each}
@@ -160,8 +158,7 @@
               inputmode="decimal"
               maxlength="14"
               bind:value={amount}
-              oninput={(event) => {
-                selectedPreset = suggestedAmounts.indexOf(event.currentTarget.value);
+              oninput={() => {
                 message = "";
               }}
               placeholder="Enter your amount"
