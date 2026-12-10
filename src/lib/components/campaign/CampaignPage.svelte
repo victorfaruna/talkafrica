@@ -15,7 +15,9 @@
     live = data;
   });
   let campaign = $derived(live.campaign);
-  let amount = $state("1000");
+  const startingAmount = String(MIN_ONLINE_DONATION_KOBO / 100);
+  const suggestedAmounts = [startingAmount, "2000", "5000", "10000"];
+  let amount = $state(startingAmount);
   let donorName = $state("");
   let email = $state("");
   let anonymous = $state(false);
@@ -112,7 +114,7 @@
         <p class="hero-description">{campaign.description}</p>
         <p class="hero-callout">
           Be Part Of The Change.<br /><strong
-            >Your ₦1000 – Upward can make a difference</strong
+            >A gift of {money(MIN_ONLINE_DONATION_KOBO)} or more can make a difference.</strong
           >
         </p>
         <a class="primary hero-cta" href="#donation-form"
@@ -138,7 +140,7 @@
           <fieldset disabled={!active || !data.checkoutAvailable || processing}>
             <legend>Choose an amount</legend>
             <div class="amounts">
-              {#each ["1000", "2000", "5000", "10000"] as value}<button
+              {#each suggestedAmounts as value}<button
                   type="button"
                   class:selected={amount === value}
                   aria-pressed={amount === value}

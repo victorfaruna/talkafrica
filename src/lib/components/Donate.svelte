@@ -2,8 +2,10 @@
   import { onMount } from "svelte";
   import {
     CAMPAIGN_SLUG,
+    MIN_ONLINE_DONATION_KOBO,
     STORYTELLERS_FEATURE_PATH,
     campaignPath,
+    money,
     type PublicCampaign,
   } from "$lib/campaign";
   import Badges from "./campaign/Badges.svelte";
@@ -137,7 +139,7 @@
           >
         </div>
         <p class="gift-note">
-          Your <strong>₦1,000 – upward</strong> can make a difference.
+          A gift of <strong>{money(MIN_ONLINE_DONATION_KOBO)} or more</strong> can make a difference.
         </p>
         <p class="share-message" aria-live="polite">{shareMessage}</p>
       </div>
@@ -146,7 +148,7 @@
         <div class="sun-disc" aria-hidden="true"></div>
         <div class="dot-field" aria-hidden="true"></div>
         <div class="pledge-star">
-          <span>SMALL GIFT.<br /><strong>₦1,000</strong>BIG STORY.</span>
+          <span>SMALL GIFT.<br /><strong>{money(MIN_ONLINE_DONATION_KOBO)}</strong>BIG STORY.</span>
         </div>
         <figure class="community-photo">
           <img
