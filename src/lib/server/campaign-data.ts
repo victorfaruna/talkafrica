@@ -11,6 +11,16 @@ import {
 } from "$lib/campaign";
 import { paystackConfigured } from "./paystack";
 
+const recognition = (row: Record<string, unknown>) =>
+  ({ ...row, amount: null }) as unknown as Recognition;
+
+export async function getCampaignTopSupporters(campaignId: string, limit = 5) {
+  const rows = await db.execute(
+    sql`select rank, name, tier, founding, medal from public.campaign_top_supporters where campaign_id = ${campaignId} order by rank limit ${limit}`,
+  );
+  return rows.map(recognition);
+}
+
 export async function getPublicCampaign(
   slug: string,
 ): Promise<PublicCampaign | null> {
@@ -28,22 +38,15 @@ export async function getPublicCampaign(
     cover_image: raw.cover_image == null ? null : String(raw.cover_image),
   };
   const [top, recent, settings] = await Promise.all([
-    db.execute(
-      sql`select rank, name, tier, founding, medal from public.campaign_top_supporters where campaign_id = ${campaign.id} order by rank limit 5`,
-    ),
+    getCampaignTopSupporters(campaign.id),
     db.execute(
       sql`select id, name, tier, founding, medal, paid_at, just_donated from public.campaign_recent_supporters where campaign_id = ${campaign.id} order by paid_at desc, id desc limit 10`,
     ),
     db.execute(sql`select * from public.campaign_transfer_settings`),
   ]);
-  const recognition = (row: Record<string, unknown>) =>
-    ({
-      ...row,
-      amount: null,
-    }) as unknown as Recognition;
   return {
     campaign,
-    top: top.map(recognition),
+    top,
     recent: recent.map(recognition),
     transfer: (settings[0] as unknown as TransferSettings) || null,
   };

@@ -9,7 +9,7 @@ export async function adminCampaignStats(campaignId: string) {
 
 export function donationFilter(campaignId: string, query: string) {
     const search = `%${query.slice(0, 100).replace(/[\\%_]/g, '\\$&')}%`;
-    return and(eq(d.campaign_id, campaignId), query ? or(ilike(d.donor_name, search), ilike(d.donor_email, search), ilike(d.reference, search)) : undefined);
+    return and(eq(d.campaign_id, campaignId), query ? or(ilike(d.donor_name, search), ilike(d.donor_email, search), ilike(d.reference, search), ilike(d.note, search)) : undefined);
 }
 export async function adminDonations(campaignId: string, query: string, page: number, supportersOnly = false) {
     const where = and(donationFilter(campaignId, query), supportersOnly ? eq(d.status, 'success') : undefined);

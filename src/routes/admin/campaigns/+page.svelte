@@ -22,7 +22,7 @@
             <div class="heading"><div><p class="eyebrow">Super admin</p><h1>Campaigns &amp; donations</h1></div><div class="links"><a href="/admin/campaigns/receipt-preview" target="_blank" rel="noreferrer">Preview receipt design</a>{#if data.selected}<a class="button secondary" href={campaignPath(data.selected.slug)} target="_blank" rel="noreferrer">View campaign</a>{/if}</div></div>
             {#if form?.error}<p class="alert error" role="alert">{form.error}</p>{/if}{#if form?.success}<p class="alert success" role="status">{form.success}</p>{/if}
             <div class="campaign-selector"><label for="campaign">Campaign</label><select id="campaign" value={data.selected?.slug} onchange={(e) => goto(`?campaign=${encodeURIComponent(e.currentTarget.value)}`)}>{#each data.campaigns as c}<option value={c.slug}>{c.title} · {c.status}</option>{/each}</select><button class="button secondary" type="button" onclick={() => { editing = blank(); document.getElementById('campaign-editor')?.scrollIntoView({ behavior: 'smooth' }); }}>Create campaign</button></div>
-            <div class="summary"><div class="panel"><p>Total raised</p><strong>{money(stats?.raised || 0)}</strong></div><div class="panel"><p>Donors</p><strong>{stats?.donor_count || 0}</strong></div><div class="panel"><p>Average successful gift</p><strong>{money(stats?.donation_count ? Math.round(stats.raised / stats.donation_count) : 0)}</strong></div></div>
+            <div class="summary"><div class="panel"><p>Total raised</p><strong>{money(stats?.raised || 0)}</strong></div><div class="panel"><p>Donors</p><strong>{stats?.donor_count || 0}</strong></div><div class="panel"><p>Average confirmed donation</p><strong>{money(stats?.donation_count ? Math.round(stats.raised / stats.donation_count) : 0)}</strong></div></div>
             <section class="panel records">
                 <div class="table-heading"><h2>{data.tab === 'supporters' ? 'Supporter recognition' : 'Donations'}</h2><div class="links"><a href={`?campaign=${data.selected?.slug}&tab=donations`} aria-current={data.tab !== 'supporters' ? 'page' : undefined}>Donations</a><a href={`?campaign=${data.selected?.slug}&tab=supporters`} aria-current={data.tab === 'supporters' ? 'page' : undefined}>Supporters</a>{#if data.selected}<a href={`/admin/campaigns/export?campaign_id=${data.selected.id}&q=${encodeURIComponent(data.search)}`}>Export CSV</a>{/if}</div></div>
                 <form method="GET" class="search"><input type="hidden" name="campaign" value={data.selected?.slug || ''} /><input type="hidden" name="tab" value={data.tab} /><label class="sr-only" for="search">Search donations</label><input id="search" name="q" value={data.search} placeholder="Search name, email or reference" maxlength="100" /><button class="button" type="submit">Search</button></form>
@@ -45,15 +45,27 @@
                     </form>{/key}
                 </section>
                 <div class="editor-stack">
-                    {#if data.selected}<section class="panel"><h2>Record offline donation</h2><p class="hint">Record confirmed OPay transfers only. The gift counts immediately, including when the campaign is paused.</p>
-                        <form method="POST" action={actionPath('offline')} use:enhance><input type="hidden" name="campaign_id" value={data.selected.id} /><input type="hidden" name="token" value={data.offlineReference} />
-                            <div class="two-fields"><div><label for="offline-amount">Amount (₦)</label><input id="offline-amount" name="amount" inputmode="decimal" placeholder="1000" required /></div><div><label for="offline-date">Date received</label><input id="offline-date" name="date" type="date" value={data.today} max={data.today} required /></div></div>
-                            <label for="offline-name">Donor name (optional)</label><input id="offline-name" name="donor_name" maxlength="100" />
-                            <label for="offline-email">Donor email (optional)</label><input id="offline-email" name="donor_email" type="email" maxlength="254" /><p class="hint">Use the same email to combine this donor's online and offline gifts for badges. Without an email, this record counts as a separate supporter.</p>
-                            <label for="offline-note">Note (optional, admin only)</label><textarea id="offline-note" name="note" rows="2" maxlength="2000"></textarea>
-                            <label class="check"><input type="checkbox" name="public_name" /> Donor consented to displaying their name</label><p class="hint">All donation amounts stay private.</p><button class="button" type="submit">Record offline donation</button>
-                        </form>
-                    </section>{/if}
+                    {#if data.selected}
+                        <section class="panel">
+                            <h2>Record direct transfer donation</h2>
+                            <p class="hint">Confirm that the money arrived in the {data.settings?.bank || 'OPay'} account. Search Donations for the transaction reference to check whether the transfer is already recorded.</p>
+                            <form method="POST" action={actionPath('offline')} use:enhance>
+                                <input type="hidden" name="campaign_id" value={data.selected.id} />
+                                <input type="hidden" name="token" value={data.offlineReference} />
+                                <div class="two-fields">
+                                    <div><label for="offline-amount">Amount received (₦)</label><input id="offline-amount" name="amount" inputmode="decimal" placeholder="1000" required /></div>
+                                    <div><label for="offline-date">Date received</label><input id="offline-date" name="date" type="date" value={data.today} max={data.today} required /></div>
+                                </div>
+                                <label for="offline-name">Donor name (optional)</label><input id="offline-name" name="donor_name" maxlength="100" />
+                                <label for="offline-email">Donor email (optional)</label><input id="offline-email" name="donor_email" type="email" maxlength="254" />
+                                <p class="hint">Use the donor’s checkout email to combine their online and direct transfer donations in the ranking. Leave it blank to count this donation under a separate supporter.</p>
+                                <label for="offline-note">Transaction reference or note (optional, admin only)</label><textarea id="offline-note" name="note" rows="2" maxlength="2000"></textarea>
+                                <label class="check"><input type="checkbox" name="public_name" /> Donor agreed to show their name on the campaign page</label>
+                                <p class="hint">The transfer counts toward campaign totals and the supporter ranking once saved. The amount stays private.</p>
+                                <button class="button" type="submit">Save direct transfer donation</button>
+                            </form>
+                        </section>
+                    {/if}
                     <section class="panel"><h2>Direct-transfer settings</h2><form method="POST" action={actionPath('settings')} use:enhance>
                         <label for="bank">Bank</label><input id="bank" name="bank" value={data.settings?.bank || 'OPay'} maxlength="50" required />
                         <label for="account-number">Account number</label><input id="account-number" name="account_number" inputmode="numeric" value={data.settings?.account_number || ''} pattern={'[0-9]{10}'} />

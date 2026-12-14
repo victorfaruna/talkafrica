@@ -235,9 +235,9 @@
           >See the campaign &amp; supporters</a
         >
         {#if campaignData?.top.length}<div class="mini-supporters">
-            <p>Big love to the people showing up.</p>
+            <p>Top campaign supporters</p>
             {#each campaignData.top.slice(0, 3) as supporter}<div>
-                <strong>{supporter.name}</strong><Badges {supporter} compact />
+                <strong>{supporter.name}</strong><Badges {supporter} showMedal={false} />
               </div>{/each}
           </div>{/if}
       </div>

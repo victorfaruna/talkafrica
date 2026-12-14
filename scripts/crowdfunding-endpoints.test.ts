@@ -103,10 +103,32 @@ test('callback uses Paystack verify and leaves a pending row for the webhook', a
     const data = await callback({ ...e, url: new URL(`https://example.test/donate/thank-you?reference=${donation.reference}&status=success&amount=1`), setHeaders() {} });
     assert.equal(data.result, 'success');
     assert.equal(data.recorded, false);
+    assert.equal(data.top, null);
     assert.equal(donation.status, 'pending');
     assert.equal(writes.length, 1);
     const unavailable = await callback({ ...e, cookies: { get: () => undefined }, url: new URL(`https://example.test/donate/thank-you?reference=${donation.reference}`), setHeaders() {} });
     assert.equal(unavailable.result, 'unavailable');
+});
+test('recorded payments get a campaign-scoped, amount-free ranking preview', async () => {
+    const e = event();
+    await initialize(e);
+    donation.status = 'success';
+    db.execute = async (statement: any) => {
+        const query = dialect.sqlToQuery(statement);
+        assert.match(query.sql, /select rank, name, tier, founding, medal from public\.campaign_top_supporters/);
+        assert.deepEqual(query.params, [campaign.id, 3]);
+        return [{ rank: 1, name: 'Anonymous Supporter', tier: 'Supporter', founding: true, medal: 'gold' }];
+    };
+    const data = await callback({ ...e, url: new URL(`https://example.test/donate/thank-you?reference=${donation.reference}`), setHeaders() {} });
+    assert.equal(data.result, 'success');
+    assert.equal(data.recorded, true);
+    assert.deepEqual(data.top, [{ rank: 1, name: 'Anonymous Supporter', tier: 'Supporter', founding: true, medal: 'gold', amount: null }]);
+    assert.ok(!JSON.stringify(data).includes(donation.donor_email));
+
+    db.execute = async () => { throw new Error('Ranking unavailable'); };
+    const withoutRanking = await callback({ ...e, url: new URL(`https://example.test/donate/thank-you?reference=${donation.reference}`), setHeaders() {} });
+    assert.equal(withoutRanking.result, 'success');
+    assert.equal(withoutRanking.top, null);
 });
 test('all financial actions and CSV exports reject ordinary admins and unauthenticated callers', async () => {
     for (const locals of [{}, { session: { role: 'admin' } }]) {

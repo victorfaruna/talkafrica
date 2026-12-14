@@ -50,7 +50,7 @@ export const actions: Actions = {
         const admin = requireSuperAdmin(locals);
         const f = await request.formData();
         const campaign_id = text(f, 'campaign_id'), token = text(f, 'token'), name = text(f, 'donor_name'), email = text(f, 'donor_email').toLowerCase(), note = text(f, 'note'), day = text(f, 'date');
-        if (!uuid(campaign_id) || !uuid(token) || name.length > 100 || note.length > 2000 || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail(400, { error: 'Check the offline donation details.' });
+        if (!uuid(campaign_id) || !uuid(token) || name.length > 100 || note.length > 2000 || (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail(400, { error: 'Check the direct transfer details.' });
         const paid_at = new Date(`${day}T12:00:00+01:00`);
         const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date());
         if (!Number.isFinite(paid_at.getTime()) || paid_at.toISOString().slice(0, 10) !== day || day > today) return fail(400, { error: 'Enter a valid donation date, no later than today.' });
@@ -61,7 +61,7 @@ export const actions: Actions = {
             is_anonymous: f.get('public_name') !== 'on', hide_amount: true,
             source: 'manual', channel: 'manual_opay', status: 'success', paid_at, note: note || null, recorded_by: admin.admin_id
         }).onConflictDoNothing({ target: donationsTable.reference });
-        return { success: 'Offline donation recorded. Campaign totals and badges have been updated.' };
+        return { success: 'Direct transfer donation recorded. Campaign totals and supporter rankings have been updated.' };
     },
     visibility: async ({ request, locals }) => {
         requireSuperAdmin(locals);

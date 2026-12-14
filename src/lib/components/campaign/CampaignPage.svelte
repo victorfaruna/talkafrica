@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import Header from "$lib/components/Header.svelte";
   import Footer from "$lib/components/Footer.svelte";
-  import Badges from "./Badges.svelte";
+  import SupporterList from "./SupporterList.svelte";
   import {
     MIN_ONLINE_DONATION_KOBO,
     money,
@@ -117,9 +117,10 @@
             >A gift of {money(MIN_ONLINE_DONATION_KOBO)} or more can make a difference.</strong
           >
         </p>
-        <a class="primary hero-cta" href="#donation-form"
-          >Be part of their story</a
-        >
+        <div class="hero-actions">
+          <a class="primary" href="#donation-form">Be part of their story</a>
+          <a class="supporters-link" href="#campaign-supporters">See campaign supporters</a>
+        </div>
       </div>
       {#if campaign.cover_image}<figure class="hero-art">
           <img
@@ -251,7 +252,7 @@
           {#if transferAvailable}
             <div class="bank-card">
               <div class="bank-card-top">
-                <span>Direct transfer</span><strong>{transfer!.bank}</strong>
+                <span>Campaign account</span><strong>{transfer!.bank}</strong>
               </div>
               <p class="account-number">{transfer!.account_number}</p>
               <p class="account-name">{transfer!.account_name}</p>
@@ -267,12 +268,13 @@
               >
             </div>
             <p class="receipt-note">
-              Please send your receipt or screenshot by email or WhatsApp so we
-              can confirm your gift and include it in the campaign.
+              Send your transfer receipt and the name you’d like displayed, or
+              ask to give anonymously. We’ll match the receipt against our account
+              activity before adding your gift to the campaign ranking.
             </p>
             <div class="contact-links">
               {#if transfer?.contact_email}<a
-                  href={`mailto:${transfer.contact_email}`}
+                  href={`mailto:${transfer.contact_email}?subject=${encodeURIComponent(`Direct transfer for ${campaign.title}`)}`}
                   >Email your receipt</a
                 >{/if}{#if transfer?.whatsapp}<a
                   href={`https://wa.me/${transfer.whatsapp}?text=${encodeURIComponent(`Hi TalkAfrika, I made a transfer for ${campaign.title}. Here is my receipt.`)}`}
@@ -281,9 +283,8 @@
                 >{/if}
             </div>
             <p class="field-note">
-              Include the name you want displayed, or ask to remain anonymous.
-              Donation amounts stay private. Transfers appear after
-              confirmation.
+              If you’ve donated online, include the same email address so we can
+              combine your gifts. Your email and donation amounts stay private.
             </p>
           {:else}<p class="muted">
               Direct-transfer details will be available soon.
@@ -291,54 +292,45 @@
           <p class="copy-feedback" aria-live="polite">{copyMessage}</p>
         </section>
       </div>
-      <section class="recognition-section" aria-label="Campaign supporters">
-        <div class="recognition-heading">
-          <p class="eyebrow">A community making it happen</p>
-          <h2>Behind every story, a supporter.</h2>
-          <p class="muted">
-            Every gift matters. Thank you for showing up for the next
-            generation.
-          </p>
-        </div>
+      <section id="campaign-supporters" class="recognition-section" aria-labelledby="recognition-heading">
+        <header class="recognition-heading">
+          <div>
+            <p class="eyebrow">{campaign.title}</p>
+            <h2 id="recognition-heading">Campaign supporters</h2>
+            <p>The community putting tripods and microphones in young Nigerian creators’ hands.</p>
+          </div>
+          {#if active}<a class="leaderboard-cta" href="#donation-form">Support the campaign</a>{/if}
+        </header>
         <div class="supporter-grid">
           <section class="card">
-            <h3>Top Supporters</h3>
-            <p class="field-note">
-              Recognition based on each supporter's combined gifts.
+            <h3>Top supporters</h3>
+            <p class="field-note board-description">
+              The top five by combined confirmed gifts to this campaign.
+              Donation amounts stay private.
             </p>
-            {#if live.top.length}<ol class="supporter-list">
-                {#each live.top as supporter}<li>
-                    <span class="rank {supporter.medal || ''}"
-                      >{supporter.rank}</span
-                    >
-                    <div class="supporter-info">
-                      <strong>{supporter.name}</strong><Badges {supporter} />
-                    </div>
-                  </li>{/each}
-              </ol>{:else}<p class="empty">
-                Be one of the first to help bring a story to life.
-              </p>{/if}
+            {#if live.top.length}
+              <SupporterList supporters={live.top} ranked />
+            {:else}
+              <p class="empty">Supporters will appear here as gifts are confirmed.</p>
+            {/if}
+            <details>
+              <summary>How the ranking works</summary>
+              <p>Gifts with the same email on this campaign count together. When totals are tied, the supporter who gave first ranks higher. The first 10 supporters receive a Founding Supporter badge.</p>
+              <p>Confirmed online gifts and verified direct transfers count together. {#if transferAvailable}<a href="#direct-transfer">See how to report a transfer</a>.{/if}</p>
+            </details>
           </section>
           <section class="card">
-            <h3>Recent supporters</h3>
-            <p class="field-note">
-              The latest 10 confirmed gifts, including direct transfers.
+            <h3>Recent gifts</h3>
+            <p class="field-note board-description">
+              The latest 10 confirmed gifts from the campaign community.
             </p>
-            {#if live.recent.length}<ul class="supporter-list">
-                {#each live.recent as supporter}<li>
-                    <div class="supporter-info">
-                      <strong>{supporter.name}</strong><Badges {supporter} />
-                    </div>
-                  </li>{/each}
-              </ul>{:else}<p class="empty">
-                Your support could be the start of something wonderful.
-              </p>{/if}
+            {#if live.recent.length}
+              <SupporterList supporters={live.recent} />
+            {:else}
+              <p class="empty">The first confirmed gifts will appear here.</p>
+            {/if}
           </section>
         </div>
-        <p class="recognition-note">
-          The first 10 supporters receive a Founding Supporter badge. Every
-          contribution is appreciated. Donation amounts remain private.
-        </p>
       </section>
       <p class="closing-line">
         Their stories deserve to be heard.<br /><strong
@@ -359,10 +351,10 @@
   }
 
   .campaign-page {
-    --orange: #f59e0b;
-    --ink: #0b0b0b;
-    --paper: #f2f1ed;
-    --line: #00000026;
+    --orange: var(--color-accent);
+    --ink: var(--color-secondary);
+    --paper: color-mix(in srgb, var(--color-primary) 96%, var(--ink));
+    --line: color-mix(in srgb, var(--ink) 16%, transparent);
     color: var(--ink);
     background: var(--paper);
   }
@@ -438,6 +430,18 @@
   .hero-callout strong {
     font-weight: 600;
   }
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .85rem 1.25rem;
+  }
+  .supporters-link {
+    font-size: .8rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
   .hero-art {
     margin: 0;
     width: 100%;
@@ -498,7 +502,8 @@
     scroll-margin-top: 1.5rem;
   }
   .donation-card > .eyebrow {
-    color: #8a4b00;
+    border-left: 3px solid var(--orange);
+    padding-left: .65rem;
   }
   h2 {
     font-size: clamp(1.85rem, 3vw, 2.7rem);
@@ -578,7 +583,7 @@
   input:focus-visible,
   button:focus-visible,
   a:focus-visible {
-    outline: 2px solid #a85c00;
+    outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
   input[type="checkbox"] {
@@ -640,7 +645,8 @@
     margin-top: 1.25rem;
   }
   .error {
-    color: #ad2626;
+    border-left: 3px solid var(--orange);
+    padding-left: .65rem;
     margin-top: 1rem;
     font-size: 0.85rem;
   }
@@ -690,7 +696,9 @@
     margin: 0;
   }
   .opay-label {
-    color: #006b57;
+    background: var(--orange);
+    color: var(--ink);
+    padding: .2rem .5rem;
     font-weight: 700;
     font-size: 0.85rem;
   }
@@ -715,7 +723,6 @@
     text-transform: uppercase;
   }
   .bank-card-top strong {
-    color: #006b57;
     font-size: 1.1rem;
   }
   .account-number {
@@ -748,7 +755,9 @@
     text-align: left;
   }
   .copy-button:hover {
-    color: #8a4b00;
+    text-decoration: underline;
+    text-decoration-color: var(--orange);
+    text-underline-offset: 4px;
   }
   .copy-button > svg {
     width: 1.2rem;
@@ -776,7 +785,7 @@
   }
   .copy-feedback {
     font-size: 0.75rem;
-    color: #376332;
+    color: var(--ink);
     margin-top: 0.5rem;
   }
   .copy-feedback:empty {
@@ -784,25 +793,50 @@
   }
   .recognition-section {
     margin-top: 3.5rem;
+    scroll-margin-top: 1.5rem;
   }
   .recognition-heading {
-    padding: 1.5rem 0;
-    border-top: 1px solid var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(1.5rem, 4vw, 2.5rem);
+    border-top: 5px solid var(--orange);
+    background: var(--ink);
+    color: var(--color-primary);
   }
   .recognition-heading .eyebrow {
-    color: #8a4b00;
+    color: var(--orange);
   }
   .recognition-heading h2 {
     font-size: clamp(2.3rem, 4.5vw, 4.4rem);
     max-width: 800px;
   }
-  .recognition-heading .muted {
+  .recognition-heading p:last-child {
     font-size: 0.85rem;
+    line-height: 1.7;
+  }
+  .leaderboard-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .65rem .9rem;
+    background: var(--orange);
+    color: var(--ink);
+    font-size: .8rem;
+    font-weight: 600;
+  }
+  .leaderboard-cta:hover {
+    background: var(--color-primary);
+  }
+  .leaderboard-cta:focus-visible {
+    outline-color: var(--orange);
   }
   .supporter-grid {
     display: grid;
-    border-top: 1px solid var(--line);
     border-left: 1px solid var(--line);
+    align-items: stretch;
   }
   .supporter-grid .card {
     border: 0;
@@ -810,52 +844,11 @@
     border-bottom: 1px solid var(--line);
   }
   .supporter-grid h3 {
-    font-size: 1.7rem;
+    font-size: clamp(1.65rem, 3vw, 2.15rem);
     letter-spacing: -0.03em;
   }
-  .supporter-list {
-    list-style: none;
-    padding: 0;
-    margin: 1rem 0 0;
-  }
-  .supporter-list li {
-    display: flex;
-    gap: 0.7rem;
-    align-items: flex-start;
-    padding: 1rem 0;
-    border-top: 1px solid var(--line);
-    min-width: 0;
-  }
-  .rank {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-    background: var(--paper);
-    font-size: 0.8rem;
-    font-weight: 700;
-  }
-  .rank.gold {
-    background: #ffe69d;
-  }
-  .rank.silver {
-    background: #e7e9ed;
-  }
-  .rank.bronze {
-    background: #ead6c6;
-  }
-  .supporter-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    min-width: 0;
-    flex: 1;
-  }
-  .supporter-info strong {
-    font-size: 0.85rem;
-    overflow-wrap: anywhere;
+  .board-description {
+    margin-bottom: 1rem;
   }
   .empty {
     padding: 2rem 0;
@@ -863,11 +856,23 @@
     font-size: 0.85rem;
     line-height: 1.8;
   }
-  .recognition-note {
-    color: #666;
-    font-size: 0.73rem;
-    line-height: 1.8;
-    margin-top: 1rem;
+  details {
+    margin-top: 1.25rem;
+    padding: .85rem 1rem;
+    background: var(--paper);
+    font-size: .8rem;
+    line-height: 1.7;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  details p {
+    margin-top: .75rem;
+  }
+  details a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .closing-line {
     padding: 3rem 0;
@@ -880,7 +885,8 @@
   }
   .closing-line strong {
     font-weight: 600;
-    color: #8a4b00;
+    text-decoration: underline var(--orange);
+    text-underline-offset: .12em;
   }
 
   @media (min-width: 760px) {
@@ -921,13 +927,10 @@
       padding: 2rem;
     }
     .supporter-grid {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
     }
     .recognition-section {
       margin-top: 4.5rem;
-    }
-    .recognition-heading {
-      padding-block: 2rem;
     }
   }
 
